@@ -1,0 +1,11 @@
+:root[data-theme="dark"]{--ink:#e7eeea;--muted:#9aaba3;--line:#344743;--paper:#111b19;--white:#1a2926;--green:#73c7ad;--green-dark:#d8f16a;--lime:#d8f16a;--coral:#ef967f;--shadow:0 12px 32px rgba(0,0,0,.2)}
+:root[data-theme="dark"] body{background:var(--paper);color:var(--ink)}
+:root[data-theme="dark"] .crm-sidebar{background:#0b211f}
+:root[data-theme="dark"] .crm-nav-link:hover,:root[data-theme="dark"] .crm-nav-link.active{background:#203c37}
+:root[data-theme="dark"] .metric-card,:root[data-theme="dark"] .edit-modal,:root[data-theme="dark"] .pipeline-item,:root[data-theme="dark"] .data-table td,:root[data-theme="dark"] .inline-create-form{background:var(--white);color:var(--ink)}
+:root[data-theme="dark"] .form-field input,:root[data-theme="dark"] .form-field select,:root[data-theme="dark"] .form-field textarea,:root[data-theme="dark"] .filter-control,:root[data-theme="dark"] .search-control,:root[data-theme="dark"] .inline-select,:root[data-theme="dark"] .table-pager button{background:#12211e;color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .secondary-action{background:#1a2926;color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .status-tag{background:#29443d;color:#d4e4dc}
+:root[data-theme="dark"] .table-row-hot{background:#302820}
+:root[data-theme="dark"] .auth-page,:root[data-theme="dark"] .auth-panel-wrap{background:var(--paper)}
+:root[data-theme="dark"] .form-field input{color:var(--ink)}

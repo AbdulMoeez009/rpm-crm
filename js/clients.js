@@ -38,8 +38,11 @@ function startClientsListener() {
         clients = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         const activePage = document.querySelector('.page.active');
         if (activePage && activePage.id === 'page-clients') renderClientsTable();
+        if (activePage && activePage.id === 'page-companybrain') renderCompanyBrain();
+        if (activePage && activePage.id === 'page-investigations') renderInvestigationQueue();
         if (activeClientId) refreshClientDetailIfOpen();
         checkRenewalNotifications();
+        updateInvestigationBadge();
       },
       scheduleLeadsRetry
     );
@@ -52,8 +55,11 @@ function startClientsListener() {
     clients = Object.values(merged).sort((a, b) => (a.businessName || '').localeCompare(b.businessName || ''));
     const activePage = document.querySelector('.page.active');
     if (activePage && activePage.id === 'page-clients') renderClientsTable();
+    if (activePage && activePage.id === 'page-companybrain') renderCompanyBrain();
+    if (activePage && activePage.id === 'page-investigations') renderInvestigationQueue();
     if (activeClientId) refreshClientDetailIfOpen();
     checkRenewalNotifications();
+    updateInvestigationBadge();
   };
   const onErr = scheduleLeadsRetry;
 
@@ -179,7 +185,8 @@ function openClientModal(id = null) {
   document.getElementById('client-modal-title').textContent = id ? 'Edit Client' : 'Add New Client';
 
   const fields = ['cf-bizname','cf-owner','cf-industry','cf-city','cf-phone1','cf-phone2',
-    'cf-email1','cf-email2','cf-package','cf-fee','cf-renewal','cf-support-email'];
+    'cf-email1','cf-email2','cf-package','cf-fee','cf-renewal','cf-support-email',
+    'cf-website','cf-gbp-url','cf-target-location','cf-target-keywords','cf-business-goals'];
 
   if (id) {
     const c = clients.find(x => x.id === id);
@@ -197,9 +204,17 @@ function openClientModal(id = null) {
     document.getElementById('cf-renewal').value = c.renewalDate || '';
     document.getElementById('cf-support-email').value = c.supportEmail || '';
     document.getElementById('cf-status').value = c.status || 'Active';
+    document.getElementById('cf-website').value = c.website || '';
+    document.getElementById('cf-gbp-url').value = c.googleBusinessProfileUrl || '';
+    document.getElementById('cf-target-location').value = c.targetLocation || c.city || '';
+    document.getElementById('cf-target-keywords').value = c.targetKeywords || '';
+    document.getElementById('cf-business-goals').value = c.businessGoals || '';
+    document.getElementById('cf-review-cadence').value = c.reviewCadence || 'weekly';
   } else {
     fields.forEach(fid => { const el = document.getElementById(fid); if (el) el.value = ''; });
     document.getElementById('cf-status').value = 'Active';
+    document.getElementById('cf-target-location').value = document.getElementById('cf-city').value;
+    document.getElementById('cf-review-cadence').value = defaultInvestigationCadence;
   }
 
   document.getElementById('save-client-submit').textContent = id ? 'Save Changes' : 'Create Client';
@@ -235,6 +250,12 @@ async function saveClient() {
     monthlyFee: document.getElementById('cf-fee').value.trim(),
     renewalDate: document.getElementById('cf-renewal').value,
     supportEmail: document.getElementById('cf-support-email').value.trim(),
+    website: document.getElementById('cf-website').value.trim(),
+    googleBusinessProfileUrl: document.getElementById('cf-gbp-url').value.trim(),
+    targetLocation: document.getElementById('cf-target-location').value.trim() || document.getElementById('cf-city').value.trim(),
+    targetKeywords: document.getElementById('cf-target-keywords').value.trim(),
+    businessGoals: document.getElementById('cf-business-goals').value.trim(),
+    reviewCadence: document.getElementById('cf-review-cadence').value,
     status: document.getElementById('cf-status').value,
   };
 
@@ -251,6 +272,8 @@ async function saveClient() {
       data.ownerUid = currentUid;
       data.createdAt = today();
       data.onboarding = ONBOARDING_ITEMS.reduce((acc, i) => ({ ...acc, [i.key]: false }), {});
+      data.reviewStatus = 'Not Started';
+      data.nextReviewDate = today();
         await clientsCol.add(data);
         showToast('Client created successfully', 'success');
       }
@@ -281,9 +304,12 @@ function openClientDetail(id) {
   activeClientId = id;
   clientTasks = [];
   clientFiles = [];
+  if (unsubscribeClientInvestigationReports) { unsubscribeClientInvestigationReports(); unsubscribeClientInvestigationReports = null; }
+  clientInvestigationReports = [];
   renderClientDetail();
   startTasksListenerForClient(id);
   startFilesListenerForClient(id);
+  startClientInvestigationReports(id);
   openDialog('client-detail-overlay');
 }
 
@@ -294,6 +320,8 @@ function closeClientDetail() {
   clientTasks = [];
   if (unsubscribeFiles) { unsubscribeFiles(); unsubscribeFiles = null; }
   clientFiles = [];
+  if (unsubscribeClientInvestigationReports) { unsubscribeClientInvestigationReports(); unsubscribeClientInvestigationReports = null; }
+  clientInvestigationReports = [];
 }
 
 function closeClientDetailOnOverlay(e) {
@@ -327,9 +355,30 @@ function renderClientDetail() {
         <div class="field"><label>Support Manager</label><div>${escapeHtml(c.supportEmail || 'Unassigned')}</div></div>
         <div class="field"><label>Phone</label><div>${escapeHtml(c.phone1 || '—')}</div></div>
         <div class="field"><label>Email</label><div>${escapeHtml(c.email1 || '—')}</div></div>
+        <div class="field"><label>Website</label><div>${renderExternalLink(c.website, 'Open website')}</div></div>
+        <div class="field"><label>Google Business Profile</label><div>${renderExternalLink(c.googleBusinessProfileUrl, 'Open profile')}</div></div>
         <div class="field"><label>Source</label><div>${c.source === 'auto' ? 'Auto-converted from lead' : 'Manually added'}</div></div>
         <div class="field"><label>Status</label><div><span class="badge ${{Active:'badge-hot',Paused:'badge-warm',Churned:'badge-cold'}[c.status] || 'badge-cold'}">${escapeHtml(c.status || 'Active')}</span></div></div>
       </div>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">Investigation Context</div>
+      <div class="form-grid">
+        <div class="field"><label>Target Service Area</label><div>${escapeHtml(c.targetLocation || c.city || '—')}</div></div>
+        <div class="field"><label>Review Frequency</label><div>${escapeHtml((c.reviewCadence || 'weekly').charAt(0).toUpperCase() + (c.reviewCadence || 'weekly').slice(1))}</div></div>
+        <div class="field full"><label>Target Keywords</label><div>${escapeHtml(c.targetKeywords || '—')}</div></div>
+        <div class="field full"><label>Business Goals</label><div style="white-space:pre-wrap;">${escapeHtml(c.businessGoals || '—')}</div></div>
+      </div>
+    </div>
+    <div class="modal-section">
+      <div class="investigation-findings-heading">
+        <div><div class="modal-section-title">Investigation Reports</div><div class="empty-description">Saved reviews and audit history for this client.</div></div>
+        <div class="action-btns">
+          <button class="btn btn-primary btn-sm" type="button" onclick="openInvestigationReportModal()">+ New Report</button>
+          ${c.reviewStatus === 'In Progress' ? `<button class="btn btn-success btn-sm" type="button" onclick="completeClientReview('${c.id}')">Complete Review</button>` : ''}
+        </div>
+      </div>
+      <div id="client-investigation-reports"></div>
     </div>
     <div class="modal-section">
       <div class="modal-section-title">Onboarding Checklist</div>
@@ -371,6 +420,18 @@ function renderClientDetail() {
   `;
   renderTasksList();
   renderFilesList();
+  renderClientInvestigationReports();
+}
+
+function renderExternalLink(value, label) {
+  if (!value) return '—';
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return escapeHtml(value);
+    return `<a href="${escapeHtml(url.href)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  } catch (e) {
+    return escapeHtml(value);
+  }
 }
 
 async function toggleOnboardingItem(clientId, key, checked) {

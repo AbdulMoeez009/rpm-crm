@@ -138,8 +138,8 @@ function save() {
    NAVIGATION
 ══════════════════════════════════════ */
 function showPage(name, el) {
-  const titles = { dashboard:'Dashboard', leads:'All Leads', pipeline:'Pipeline Board', followups:'Follow-Ups', revenue:'Revenue', clients:'Clients', tasks:'Tasks', team:'Team Management', settings:'Settings' };
-  const pageOrder = ['dashboard', 'leads', 'pipeline', 'followups', 'clients', 'revenue', 'tasks', 'team', 'settings'];
+  const titles = { dashboard:'Dashboard', leads:'All Leads', pipeline:'Pipeline Board', followups:'Follow-Ups', revenue:'Revenue', clients:'Clients', companybrain:'Company Brain', investigations:'Intelligence Radar', reports:'Investigation Reports', externalresearch:'External Research', tasks:'Tasks', actiondesk:'Human Action Desk', team:'Team Management', settings:'Settings' };
+  const pageOrder = ['dashboard', 'leads', 'pipeline', 'followups', 'clients', 'companybrain', 'investigations', 'reports', 'externalresearch', 'revenue', 'tasks', 'actiondesk', 'team', 'settings'];
   const oldName = document.querySelector('.page.active')?.id.replace('page-', '') || name;
   const direction = pageOrder.indexOf(name) >= pageOrder.indexOf(oldName) ? 'forward' : 'back';
 
@@ -157,8 +157,14 @@ function showPage(name, el) {
     if (name === 'followups') renderFollowups();
     if (name === 'revenue') renderRevenue();
     if (name === 'clients') renderClientsTable();
+    if (name === 'companybrain') renderCompanyBrain();
+    if (name === 'investigations') renderInvestigationQueue();
+    if (name === 'reports') renderInvestigationReportLibrary();
+    if (name === 'externalresearch') renderExternalResearchPage();
     if (name === 'tasks') renderGlobalTasksPage();
+    if (name === 'actiondesk') renderActionDesk();
     if (name === 'team') renderTeam();
+    if (name === 'settings') renderInvestigationSettings();
     closeMobileNav();
   };
 
@@ -191,8 +197,13 @@ const commandPaletteItems = [
   { label: 'Pipeline', group: 'Pages', icon: '▤', run: () => showPage('pipeline', document.querySelector('[onclick^="showPage(\'pipeline\'"]')) },
   { label: 'Follow-Ups', group: 'Pages', icon: '◷', run: () => showPage('followups', document.getElementById('nav-followups')) },
   { label: 'Clients', group: 'Pages', icon: '▣', run: () => showPage('clients', document.getElementById('nav-clients')) },
+  { label: 'Company Brain', group: 'Pages', icon: '◉', run: () => showPage('companybrain', document.getElementById('nav-companybrain')) },
+  { label: 'Intelligence Radar', group: 'Pages', icon: '⌕', run: () => showPage('investigations', document.getElementById('nav-investigations')) },
+  { label: 'Investigation Reports', group: 'Pages', icon: '▤', run: () => showPage('reports', document.getElementById('nav-reports')) },
+  { label: 'External Research', group: 'Pages', icon: '⊕', run: () => showPage('externalresearch', document.getElementById('nav-external-research')) },
   { label: 'Revenue', group: 'Pages', icon: '$', run: () => showPage('revenue', document.getElementById('nav-revenue')) },
   { label: 'Tasks', group: 'Pages', icon: '✓', run: () => showPage('tasks', document.getElementById('nav-tasks')) },
+  { label: 'Human Action Desk', group: 'Pages', icon: '✓', run: () => showPage('actiondesk', document.getElementById('nav-actiondesk')) },
   { label: 'Team', group: 'Management', icon: '♙', run: () => showPage('team', document.getElementById('nav-team')) },
   { label: 'Settings', group: 'Management', icon: '⚙', run: () => showPage('settings', document.getElementById('nav-settings')) },
   { label: 'Add Lead', group: 'Actions', icon: '+', run: () => openLeadModal() },

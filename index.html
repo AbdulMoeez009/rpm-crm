@@ -11,6 +11,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 </head>
 <body>
 
@@ -159,9 +160,31 @@
       <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 6v-3a1 1 0 011-1h2a1 1 0 011 1v3"/></svg>
       <span>Clients</span>
     </button>
+    <button class="nav-item" onclick="showPage('companybrain', this)" id="nav-companybrain">
+      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3a4 4 0 00-4 4v1a4 4 0 00-3 6.93V16a4 4 0 004 4h6a4 4 0 004-4v-1.07A4 4 0 0016 8V7a4 4 0 00-4-4zm-3 7v6m6-6v6m-6-3h6"/></svg>
+      <span>Company Brain</span>
+    </button>
+    <button class="nav-item" onclick="showPage('investigations', this)" id="nav-investigations">
+      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 4a6 6 0 104.472 10.001L20 19.5l-1.5 1.5-5.499-5.528A6 6 0 0110 4z"/></svg>
+      <span>Intelligence Radar</span>
+      <span class="badge-count" id="sb-investigation-count" style="display:none">0</span>
+    </button>
+    <button class="nav-item" onclick="showPage('reports', this)" id="nav-reports">
+      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 3h7l5 5v13H7a2 2 0 01-2-2V5a2 2 0 012-2zm7 0v5h5m-9 5h5m-5 4h5"/></svg>
+      <span>Investigation Reports</span>
+    </button>
+    <button class="nav-item" onclick="showPage('externalresearch', this)" id="nav-external-research">
+      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 20l-4-4M11 7v8m-4-4h8"/></svg>
+      <span>External Research</span>
+    </button>
     <button class="nav-item" onclick="showPage('tasks', this)" id="nav-tasks">
       <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
       <span>Tasks</span>
+    </button>
+    <button class="nav-item" onclick="showPage('actiondesk', this)" id="nav-actiondesk">
+      <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <span>Human Action Desk</span>
+      <span class="badge-count" id="sb-action-count" style="display:none">0</span>
     </button>
   </div>
 
@@ -461,6 +484,99 @@
     <div class="table-pagination" id="clients-pagination" hidden></div>
   </div>
 
+  <!-- ══ COMPANY BRAIN ══ -->
+  <div id="page-companybrain" class="page">
+    <div class="company-brain-toolbar">
+      <label for="company-brain-client">Client context</label>
+      <select id="company-brain-client" onchange="selectCompanyBrainClient(this.value)"><option value="">Select a client</option></select>
+      <div class="action-btns">
+        <button class="btn btn-ghost" type="button" onclick="openCompanyBrainClientProfile()">Open Client</button>
+        <button class="btn btn-ghost" type="button" id="company-brain-audit-button" onclick="runCompanyBrainAudit()">Run Website Audit</button>
+        <button class="btn btn-primary" type="button" onclick="startCompanyBrainReview()">New Investigation</button>
+      </div>
+    </div>
+    <div id="company-brain-content"></div>
+    <div id="company-brain-empty" class="empty-state" style="display:none"><p>No client context available</p><div class="empty-description">Add or select an authorized client to view its connected CRM information.</div><button class="btn btn-primary empty-action" type="button" onclick="showPage('clients', document.getElementById('nav-clients')); openClientModal()">+ Add Client</button></div>
+  </div>
+
+  <!-- ══ INTERNAL INVESTIGATION QUEUE ══ -->
+  <div id="page-investigations" class="page">
+    <div class="filters-bar" style="justify-content:space-between;align-items:flex-start;">
+      <div><strong>Signals to review</strong><div class="empty-description">Signals are based on CRM records and dates, not confirmed causes.</div></div>
+      <span id="investigation-radar-count" class="badge badge-cold">0 signals</span>
+    </div>
+    <div class="table-wrap" style="margin-bottom:20px;">
+      <table>
+        <thead><tr><th>Client</th><th>Signal</th><th>Evidence</th><th>Severity</th><th>Action</th></tr></thead>
+        <tbody id="investigation-radar-tbody"></tbody>
+      </table>
+      <div id="investigation-radar-empty" class="empty-state" style="display:none">
+        <p>No current CRM signals need review</p>
+        <div class="empty-description">Renewal, task, follow-up, onboarding, and review-date signals will appear here.</div>
+      </div>
+    </div>
+    <div class="stat-grid" id="investigation-stats"></div>
+    <div class="filters-bar investigation-queue-tools" role="group" aria-label="Filter investigation queue">
+      <button class="btn btn-ghost btn-sm" type="button" data-investigation-filter="today" aria-pressed="true" onclick="setInvestigationQueueFilter('today', this)">Due now</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-investigation-filter="week" aria-pressed="false" onclick="setInvestigationQueueFilter('week', this)">This week</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-investigation-filter="progress" aria-pressed="false" onclick="setInvestigationQueueFilter('progress', this)">In progress</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-investigation-filter="upcoming" aria-pressed="false" onclick="setInvestigationQueueFilter('upcoming', this)">Upcoming</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-investigation-filter="all" aria-pressed="false" onclick="setInvestigationQueueFilter('all', this)">All clients</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Client</th><th>Service Area</th><th>Last Review</th><th>Next Review</th><th>Frequency</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="investigation-queue-tbody"></tbody>
+      </table>
+      <div id="investigation-queue-empty" class="empty-state" style="display:none">
+        <p>No client reviews in this view</p>
+        <div class="empty-description">Client reviews will appear here based on their review schedule.</div>
+      </div>
+    </div>
+    <div id="investigation-queue-note" class="empty-description" aria-live="polite"></div>
+  </div>
+
+  <!-- ══ INVESTIGATION REPORT LIBRARY ══ -->
+  <div id="page-reports" class="page">
+    <div class="filters-bar report-library-filters">
+      <input id="report-library-search" type="search" placeholder="Search report, client, or finding..." aria-label="Search reports" oninput="renderInvestigationReportLibrary()">
+      <select id="report-library-type" aria-label="Filter by report type" onchange="renderInvestigationReportLibrary()"><option value="">All report types</option><option>Baseline</option><option>Weekly Review</option><option>Website Audit</option><option>SEO Audit</option><option>Other</option></select>
+      <select id="report-library-status" aria-label="Filter by report status" onchange="renderInvestigationReportLibrary()"><option value="">All statuses</option><option>Draft</option><option>Reviewed</option></select>
+      <span class="report-library-count empty-description" id="report-library-count"></span>
+    </div>
+    <p class="empty-description report-library-scope" id="report-library-scope"></p>
+    <div class="table-wrap">
+      <table><thead><tr><th>Report</th><th>Business / Client</th><th>Type</th><th>Findings</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
+        <tbody id="report-library-tbody"></tbody>
+      </table>
+      <div id="report-library-empty" class="empty-state" style="display:none"><p>No investigation reports yet</p><div class="empty-description">Client reports and external audits will appear here as they are saved.</div></div>
+    </div>
+    <div class="table-pagination" id="report-library-pagination" hidden></div>
+  </div>
+
+  <!-- ══ EXTERNAL RESEARCH INTAKE ══ -->
+  <div id="page-externalresearch" class="page">
+    <div class="external-research-notice" role="status">Search scope requests can be prepared and tracked here. Automated business discovery requires a configured search provider.</div>
+    <form class="external-research-form" onsubmit="saveExternalResearchRequest(event)">
+      <div class="external-research-form-head"><div><h2>New Search Request</h2><p class="empty-description">Define the business type, location, and search scope.</p></div></div>
+      <div class="form-grid">
+        <div class="field"><label for="external-business-type">Business Type *</label><input id="external-business-type" required placeholder="e.g. dental clinics"></div>
+        <div class="field"><label for="external-search-location">Location *</label><input id="external-search-location" required placeholder="City, region, or country"></div>
+        <div class="field full"><label for="external-search-terms">Services / Search Terms *</label><input id="external-search-terms" required placeholder="e.g. emergency dentistry, cosmetic dentistry"></div>
+        <div class="field"><label for="external-search-count">Businesses to find</label><input id="external-search-count" type="number" min="1" max="50" value="15"></div>
+        <div class="field full"><label for="external-search-purpose">Research Purpose</label><textarea id="external-search-purpose" rows="2" placeholder="What should this research help the team understand?"></textarea></div>
+      </div>
+      <div class="external-research-form-actions"><button class="btn btn-primary" type="submit" id="save-external-search">Save Search Request</button></div>
+    </form>
+    <div class="external-research-list-head"><h2>Search Requests</h2><span class="empty-description" id="external-request-count"></span></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Business Type</th><th>Location</th><th>Search Terms</th><th>Requested</th><th>Results</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="external-research-tbody"></tbody>
+      </table>
+      <div id="external-research-empty" class="empty-state" style="display:none"><p>No external research requests yet</p><div class="empty-description">Create a request to define what kind of businesses to investigate and where.</div></div>
+    </div>
+  </div>
+
   <!-- ══ TASKS PAGE (all tasks, across all clients) ══ -->
   <div id="page-tasks" class="page">
     <div class="filters-bar" style="justify-content:space-between;flex-wrap:wrap;">
@@ -508,6 +624,23 @@
     <div class="table-pagination" id="tasks-pagination" hidden></div>
   </div>
 
+  <!-- ══ HUMAN ACTION DESK ══ -->
+  <div id="page-actiondesk" class="page">
+    <div class="stat-grid" id="action-desk-stats"></div>
+    <div class="filters-bar action-desk-filters" role="group" aria-label="Filter recommended actions">
+      <label for="action-desk-status">Status</label>
+      <select id="action-desk-status" onchange="renderActionDesk()"><option value="open">Open actions</option><option value="">All actions</option><option>Pending</option><option>Working</option><option>Review</option><option>Completed</option><option>Cancelled</option></select>
+      <label for="action-desk-priority">Priority</label>
+      <select id="action-desk-priority" onchange="renderActionDesk()"><option value="">All priorities</option><option>Low</option><option>Medium</option><option>High</option><option>Urgent</option></select>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Recommended Action</th><th>Client</th><th>Owner</th><th>Priority</th><th>Due Date</th><th>Status</th><th>Source Report</th></tr></thead>
+        <tbody id="action-desk-tbody"></tbody>
+      </table>
+      <div id="action-desk-empty" class="empty-state" style="display:none"><p>No report actions yet</p><div class="empty-description">Create a task from a report recommendation to track it here.</div></div>
+    </div>
+  </div>
+
   <!-- ══ TEAM PAGE (admin only) ══ -->
   <div id="page-team" class="page">
     <div style="margin-bottom:16px;">
@@ -537,6 +670,15 @@
         <div class="settings-row"><strong>Email</strong><span id="settings-account-email">—</span></div>
         <div class="settings-row"><strong>Role</strong><span id="settings-account-role">—</span></div>
         <button class="btn btn-ghost" onclick="doLogout()">Log out</button>
+      </section>
+      <section class="settings-section">
+        <h2>Investigation Schedule</h2>
+        <p class="settings-copy">Set your personal review queue size and the default cadence for new clients. Client-specific cadence can still be changed in the client profile. These preferences are saved in this browser.</p>
+        <div class="form-grid">
+          <div class="field"><label for="investigation-daily-capacity">Daily review capacity</label><input id="investigation-daily-capacity" type="number" min="10" max="15" step="1"></div>
+          <div class="field"><label for="investigation-default-cadence">Default client review cadence</label><select id="investigation-default-cadence"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option></select></div>
+        </div>
+        <button class="btn btn-primary" type="button" onclick="saveInvestigationPreferences()">Save Review Settings</button>
       </section>
     </div>
   </div>
@@ -709,6 +851,17 @@
         </div>
       </div>
       <div class="modal-section">
+        <div class="modal-section-title">Investigation Context</div>
+        <div class="form-grid">
+          <div class="field"><label>Website URL</label><input id="cf-website" type="url" placeholder="https://www.business.com"></div>
+          <div class="field"><label>Google Business Profile URL</label><input id="cf-gbp-url" type="url" placeholder="https://maps.google.com/..."></div>
+          <div class="field full"><label>Target Service Area</label><input id="cf-target-location" placeholder="City, region, or areas served"></div>
+          <div class="field full"><label>Target Keywords</label><input id="cf-target-keywords" placeholder="e.g. family dentist, emergency dental care"></div>
+          <div class="field full"><label>Business Goals</label><textarea id="cf-business-goals" rows="3" placeholder="What outcomes should this client improve?"></textarea></div>
+          <div class="field"><label>Review Frequency</label><select id="cf-review-cadence"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option></select></div>
+        </div>
+      </div>
+      <div class="modal-section">
         <div class="modal-section-title">Contact Details</div>
         <div class="form-grid">
           <div class="field"><label>Phone (Primary) *</label><input id="cf-phone1" placeholder="+1 (555) 000-0000" type="tel"></div>
@@ -763,6 +916,43 @@
       <button class="btn btn-danger" onclick="deleteClient(activeClientId)">Delete</button>
     </div>
   </div>
+</div>
+
+<div class="overlay" id="investigation-report-overlay" onclick="closeInvestigationReportOnOverlay(event)">
+  <section class="modal investigation-report-modal" role="dialog" aria-modal="true" aria-labelledby="investigation-report-title" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <div><h2 id="investigation-report-title">New Investigation Report</h2><div class="empty-description" id="investigation-report-client"></div></div>
+      <button class="btn-icon" type="button" aria-label="Close report editor" onclick="closeInvestigationReportModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-section">
+        <div class="form-grid">
+          <div class="field"><label for="investigation-report-type">Report Type</label><select id="investigation-report-type"><option value="Baseline">Baseline Review</option><option value="Weekly Review">Weekly Review</option><option value="Website Audit">Website Audit</option><option value="SEO Audit">SEO Audit</option><option value="Other">Other</option></select></div>
+          <div class="field"><label for="investigation-report-status">Status</label><select id="investigation-report-status"><option value="Draft">Draft</option><option value="Reviewed">Reviewed</option></select></div>
+          <div class="field full"><label for="investigation-report-name">Report Title *</label><input id="investigation-report-name" placeholder="e.g. Initial visibility review"></div>
+          <div class="field full"><label for="investigation-report-summary">Summary</label><textarea id="investigation-report-summary" rows="3" placeholder="Summarize the business situation and review scope"></textarea></div>
+          <div class="field full"><label for="investigation-report-brief">Account Review Brief</label><textarea id="investigation-report-brief" rows="3" placeholder="What should the account manager know before the client conversation?"></textarea></div>
+          <div class="field full"><label for="investigation-report-meeting-plan">Meeting Plan</label><textarea id="investigation-report-meeting-plan" rows="3" placeholder="Topics, questions, and next steps for the meeting"></textarea></div>
+        </div>
+      </div>
+      <div class="modal-section">
+        <div class="investigation-findings-heading"><div><div class="modal-section-title">Findings</div><div class="empty-description">Record what you found, its evidence, and a recommended next step.</div></div><button class="btn btn-ghost btn-sm" type="button" onclick="addInvestigationFinding()">+ Add Finding</button></div>
+        <div id="investigation-findings-editor" class="investigation-findings-editor"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" type="button" onclick="closeInvestigationReportModal()">Cancel</button>
+      <button class="btn btn-primary" type="button" id="save-investigation-report" onclick="saveInvestigationReport()">Save Report</button>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="external-results-overlay" onclick="closeExternalResultsOnOverlay(event)">
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="external-results-title" onclick="event.stopPropagation()" style="max-width:620px;">
+    <div class="modal-head"><div><h2 id="external-results-title">Add Search Results</h2><div class="empty-description" id="external-results-scope"></div></div><button class="btn-icon" type="button" aria-label="Close results editor" onclick="closeExternalResultsModal()">×</button></div>
+    <div class="modal-body"><div class="field"><label for="external-results-input">Businesses</label><textarea id="external-results-input" rows="8" placeholder="One business per line: Name | Website | Location | Source URL"></textarea><div class="empty-description">Enter results gathered from an approved source. Website, location, and source URL are optional when unavailable.</div></div></div>
+    <div class="modal-foot"><button class="btn btn-ghost" type="button" onclick="closeExternalResultsModal()">Cancel</button><button class="btn btn-primary" type="button" id="save-external-results" onclick="saveExternalResearchResults()">Save Results</button></div>
+  </section>
 </div>
 
 <!-- ══ ADD TASK MODAL (from the global Tasks page — needs a client picker) ══ -->
@@ -832,6 +1022,9 @@
 <script src="js/revenue.js"></script>
 <script src="js/lead-detail.js"></script>
 <script src="js/clients.js"></script>
+<script src="js/investigations.js"></script>
+<script src="js/company-brain.js"></script>
+<script src="js/external-research.js"></script>
 <script src="js/files.js"></script>
 <script src="js/tasks.js"></script>
 <script src="js/theme.js"></script>
