@@ -242,6 +242,11 @@ auth.onAuthStateChanged(user => {
           if (unsubscribeClients) { unsubscribeClients(); unsubscribeClients = null; }
           if (unsubscribeAllTasks) { unsubscribeAllTasks(); unsubscribeAllTasks = null; }
           if (unsubscribeNotifications) { unsubscribeNotifications(); unsubscribeNotifications = null; }
+          if (unsubscribeExternalResearch) { unsubscribeExternalResearch(); unsubscribeExternalResearch = null; }
+          if (unsubscribeReportLibrary) { unsubscribeReportLibrary(); unsubscribeReportLibrary = null; }
+          externalResearchRequests = [];
+          investigationReportLibrary = [];
+          activeExternalRequestId = null;
           currentUid = null;
           currentUserEmail = null;
           isAdmin = false;
@@ -289,6 +294,13 @@ auth.onAuthStateChanged(user => {
           startLeadsListener();
           if (unsubscribeClients) startClientsListener(); // re-scope clients too, same trigger
           if (unsubscribeAllTasks) startGlobalTasksListener();
+          if (unsubscribeReportLibrary) { unsubscribeReportLibrary(); unsubscribeReportLibrary = null; }
+          investigationReportLibrary = [];
+          if (unsubscribeExternalResearch) { unsubscribeExternalResearch(); unsubscribeExternalResearch = null; }
+          externalResearchRequests = [];
+          const activePage = document.querySelector('.page.active');
+          if (activePage && activePage.id === 'page-reports') renderInvestigationReportLibrary();
+          if (activePage && activePage.id === 'page-externalresearch') renderExternalResearchPage();
           prevRoleSig = roleSig;
         }
         // Everyone (not just admins) needs the users list live — it powers the
@@ -321,6 +333,11 @@ auth.onAuthStateChanged(user => {
     if (unsubscribeClients) { unsubscribeClients(); unsubscribeClients = null; }
     if (unsubscribeAllTasks) { unsubscribeAllTasks(); unsubscribeAllTasks = null; }
     if (unsubscribeNotifications) { unsubscribeNotifications(); unsubscribeNotifications = null; }
+    if (unsubscribeExternalResearch) { unsubscribeExternalResearch(); unsubscribeExternalResearch = null; }
+    if (unsubscribeReportLibrary) { unsubscribeReportLibrary(); unsubscribeReportLibrary = null; }
+    externalResearchRequests = [];
+    investigationReportLibrary = [];
+    activeExternalRequestId = null;
   }
 });
 

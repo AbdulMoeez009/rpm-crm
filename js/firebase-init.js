@@ -13,6 +13,7 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
 const storage = firebase.storage();
+const functions = firebase.app().functions('us-central1');
 const leadsCol = db.collection('leads');
 // Lightweight collection with ONLY price/owner/close-date info (no contact details,
 // no notes) — safe for every team member to read so everyone can see the shared
@@ -24,6 +25,13 @@ const revenueCol = db.collection('revenue');
 // client records — re-syncing (e.g. editing the lead again) just updates it.
 // Manually-added clients (no source lead) get an auto-generated Firestore id.
 const clientsCol = db.collection('clients');
+const investigationReportsCol = db.collection('investigationReports');
+let investigationReportLibrary = [];
+let unsubscribeReportLibrary = null;
+const externalResearchCol = db.collection('externalResearch');
+let externalResearchRequests = [];
+let unsubscribeExternalResearch = null;
+let activeExternalRequestId = null;
 // Tasks belong to a client (clientId field) — fetched on-demand when that
 // client's detail drawer is open, not a global always-on listener, since a
 // support team could have hundreds of clients and most tasks aren't relevant

@@ -1,0 +1,18 @@
+{
+  "functions": {
+    "source": "functions",
+    "codebase": "default"
+  },
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      ".firebaserc",
+      ".git/**",
+      "**/.*",
+      "**/node_modules/**",
+      "functions/**",
+      "README.md"
+    ]
+  }
+}

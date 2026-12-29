@@ -10,6 +10,7 @@ function renderAll() {
   if (id === 'page-pipeline') renderPipeline();
   if (id === 'page-followups') renderFollowups();
   if (id === 'page-revenue') renderRevenue();
+  if (id === 'page-companybrain') renderCompanyBrain();
 }
 
 /* ══════════════════════════════════════

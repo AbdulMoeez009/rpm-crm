@@ -16,6 +16,7 @@ function startRevenueListener() {
       const activePage = document.querySelector('.page.active');
       if (activePage && activePage.id === 'page-revenue') renderRevenue();
       if (activePage && activePage.id === 'page-dashboard') renderDashboard();
+      if (activePage && activePage.id === 'page-companybrain') renderCompanyBrain();
     },
     scheduleLeadsRetry
   );
